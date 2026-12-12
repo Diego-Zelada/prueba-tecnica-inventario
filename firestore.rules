@@ -1,0 +1,8 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Todo acceso a los datos pasa por la API. El Admin SDK usa IAM;
+    // por eso los permisos también se comprueban dentro de Express.
+    match /{document=**} { allow read, write: if false; }
+  }
+}

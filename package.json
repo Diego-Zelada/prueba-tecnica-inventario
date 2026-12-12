@@ -1,0 +1,29 @@
+{
+  "name": "inventario-gcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "check": "npm run check -w frontend && npm run check -w backend",
+    "test": "npm test -w backend",
+    "build": "npm run build -w frontend",
+    "dev:api": "npm run dev -w backend",
+    "dev:web": "npm run dev -w frontend",
+    "test:emulators": "firebase emulators:exec --only firestore,auth --project demo-inventario 'node scripts/emulator-suite.mjs'"
+  },
+  "devDependencies": {
+    "firebase-tools": "15.39.0"
+  },
+  "overrides": {
+    "@firebase/firestore": {
+      "@grpc/grpc-js": "1.14.7"
+    }
+  }
+}

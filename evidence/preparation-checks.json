@@ -1,0 +1,50 @@
+{
+  "prepared_at": "2026-12-12T16:20:59.374894+00:00",
+  "scope": "Verificaciones de código preparatorio fuera de Cloud Shell; no acreditan publicación ni pruebas contra Firestore real.",
+  "checks": [
+    {
+      "command": "npm run check",
+      "exit_code": 0,
+      "result": "TypeScript y sintaxis del backend correctos"
+    },
+    {
+      "command": "npm test",
+      "exit_code": 0,
+      "tests": 15,
+      "passed": 15,
+      "failed": 0
+    },
+    {
+      "command": "npm run build",
+      "exit_code": 0,
+      "result": "Frontend de producción generado"
+    },
+    {
+      "command": "node --check backend/src/*.js backend/test/*.js scripts/*.mjs",
+      "exit_code": 0
+    },
+    {
+      "command": "bash -n scripts/setup-gcp.sh scripts/deploy.sh",
+      "exit_code": 0
+    },
+    {
+      "command": "Validación JSON de manifiestos, configuración e índices",
+      "exit_code": 0
+    }
+  ],
+  "not_executed": [
+    "Desarrollo directo en Google Cloud Shell Editor",
+    "Publicación del repositorio GitHub y commits en Cloud Shell",
+    "Configuración real de GCP y Firebase",
+    "Creación de usuarios de prueba",
+    "Pruebas con emuladores desde Cloud Shell",
+    "Publicación en Cloud Run y Firebase Hosting",
+    "Diez rondas concurrentes contra Firestore real",
+    "Verificación funcional desde otra computadora y registros Cloud Run"
+  ],
+  "project_id": null,
+  "github_url": null,
+  "hosting_url": null,
+  "cloud_run_url": null,
+  "dependency_lock_sha256": "e27df69fd856910d0ebb5907a8efef52546d2905adca431338ae772c08a7cc04"
+}
