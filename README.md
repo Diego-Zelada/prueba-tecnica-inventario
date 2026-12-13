@@ -200,9 +200,8 @@ Los registros incluyen `traceId`, estado HTTP y eventos `inventory_result` con e
 
 - [Diagrama sencillo de arquitectura](docs/ARQUITECTURA.md).
 - [Explicación de concurrencia, duplicados e interrupciones](docs/CONCURRENCIA.md).
-- [Demostración del sistema y entrega](docs/DEMOSTRACION.md).
 
-La entrega se acompaña de las URLs, las cuentas de ambos roles, los JSON reales de las pruebas y la demostración descrita en `docs/DEMOSTRACION.md`. Comprueba el campo `passed` y el commit de cada reporte; una ejecución fallida se conserva como tal.
+La entrega se acompaña de las URLs, las cuentas de ambos roles, los JSON reales de las pruebas y la demostración funcional. Comprueba el campo `passed` y el commit de cada reporte; una ejecución fallida se conserva como tal.
 
 ## Referencias oficiales
 
