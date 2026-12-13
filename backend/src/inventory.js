@@ -110,6 +110,6 @@ export async function recordMovement(
         );
       return { status, body, replay: false };
     },
-    { maxAttempts: 20 },
+    { maxAttempts: 5 },
   );
 }

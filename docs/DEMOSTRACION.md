@@ -25,4 +25,4 @@
 | Arquitectura | Diagrama incluido en `ARQUITECTURA.md` |
 | Presentación | Demostración en vivo de funcionalidades, permisos, fallas y cambios |
 
-El proyecto de Google Cloud ya fue identificado y Cloud Shell está abierto. Aún están pendientes la configuración de servicios, la publicación, el repositorio, los usuarios reales y las pruebas ejecutadas contra Firestore real. La evidencia de código no sustituye esos entregables.
+Las direcciones del sistema, de la API y del repositorio están en el README. Para demostrar una revisión concreta, compara el commit de `/api/health` con el de los reportes de carga y con el código entregado. Las credenciales de demostración se comparten de forma privada.

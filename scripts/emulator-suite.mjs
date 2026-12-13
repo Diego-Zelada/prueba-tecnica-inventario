@@ -3,6 +3,7 @@ import { spawn } from "node:child_process";
 import { mkdir, writeFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import assert from "node:assert/strict";
+import { parseArgs } from "node:util";
 import { getAuth } from "firebase-admin/auth";
 import {
   database,
@@ -14,6 +15,9 @@ import {
   closeAgents,
 } from "./common.mjs";
 import { runLoadTest } from "./load-test.mjs";
+const { values } = parseArgs({
+  options: { "with-load": { type: "boolean", default: false } },
+});
 const projectId = "demo-inventario";
 if (
   !process.env.FIRESTORE_EMULATOR_HOST ||
@@ -40,6 +44,8 @@ const child = spawn(process.execPath, ["backend/src/index.js"], {
 });
 const evidence = {
   source: "emulator",
+  scope: values["with-load"] ? "scenarios-and-load" : "scenarios-and-permissions",
+  loadTest: { requested: values["with-load"], executed: false },
   startedAt: new Date().toISOString(),
   tests: [],
   passed: false,
@@ -312,17 +318,49 @@ try {
     assert.deepEqual(second.body, first.body);
     assert.equal((await ref.get()).data().stock, 3);
   });
-  await runLoadTest({
-    base,
-    projectId,
-    token: admin.token,
-    db,
-    output: "evidence/emulator",
-    runs: 10,
-    requests: 100,
-    initialStock: 50,
-    quantity: 1,
-  });
+  await check(
+    "Un reintento anterior no descuenta del saldo de otra ronda",
+    async () => {
+      ref = await resetFixture(db, productId, 10);
+      const key = uniqueKey();
+      const body = {
+        productId, type: "OUT", quantity: 2, note: "Ronda anterior",
+      };
+      const first = await jsonRequest(base, "/api/movements", {
+        method: "POST", token: b.token, key, body,
+      });
+      assert.equal(first.status, 201);
+      ref = await resetFixture(db, productId, 10, { preserveOperations: true });
+      const replay = await jsonRequest(base, "/api/movements", {
+        method: "POST", token: b.token, key, body,
+      });
+      assert.equal(replay.status, 201);
+      assert.equal(replay.replay, "true");
+      assert.deepEqual(replay.body, first.body);
+      assert.equal((await ref.get()).data().stock, 10);
+      assert.equal(
+        (await db.collection("movements").where("productId", "==", productId).get()).size,
+        0,
+      );
+    },
+  );
+  if (values["with-load"]) {
+    evidence.loadTest.executed = true;
+    evidence.loadTest.passed = false;
+    await runLoadTest({
+      base,
+      projectId,
+      token: admin.token,
+      db,
+      output: "evidence/emulator",
+      runs: 10,
+      requests: 100,
+      initialStock: 50,
+      quantity: 1,
+    });
+    evidence.loadTest.passed = true;
+  }
+  console.log("Escenarios y permisos comprobados. La evidencia obligatoria de carga D se obtiene contra Cloud Run y Firestore real.");
   evidence.passed = true;
 } catch (error) {
   evidence.error = error.message;

@@ -108,7 +108,12 @@ export async function tokenFromEnvironment() {
     throw new Error("No fue posible autenticar al usuario de prueba.");
   return response.body.idToken;
 }
-export async function resetFixture(db, fixtureId, stock) {
+export async function resetFixture(
+  db,
+  fixtureId,
+  stock,
+  { preserveOperations = false } = {},
+) {
   if (!fixtureId.startsWith("loadtest-"))
     throw new Error("El producto de prueba debe empezar por loadtest-.");
   const ref = db.collection("products").doc(fixtureId);
@@ -117,8 +122,12 @@ export async function resetFixture(db, fixtureId, stock) {
     throw new Error(
       "No se puede sobrescribir un producto que no sea una fixture de prueba.",
     );
-  // Limpieza limitada al producto aislado. No existen endpoints de reset o borrado.
-  for (const collection of ["movements", "operations"]) {
+  // Las rondas conservan los resultados para que un reintento tardío no pueda
+  // volver a descontar del saldo recién restablecido.
+  const collections = preserveOperations
+    ? ["movements"]
+    : ["movements", "operations"];
+  for (const collection of collections) {
     while (true) {
       const snap = await db
         .collection(collection)

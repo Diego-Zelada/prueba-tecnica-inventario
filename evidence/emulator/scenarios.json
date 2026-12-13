@@ -1,0 +1,90 @@
+{
+  "source": "emulator",
+  "scope": "scenarios-and-permissions",
+  "loadTest": {
+    "requested": false,
+    "executed": false
+  },
+  "startedAt": "2026-12-13T04:28:24.890Z",
+  "tests": [
+    {
+      "name": "A tres usuarios con salidas 6 5 y 4",
+      "passed": true
+    },
+    {
+      "name": "B solicitud duplicada concurrente y resultado original",
+      "passed": true
+    },
+    {
+      "name": "C falla antes del commit revierte todas las escrituras",
+      "passed": true
+    },
+    {
+      "name": "B y C respuesta perdida después del commit se recupera sin otro descuento",
+      "passed": true
+    },
+    {
+      "name": "Permisos y validaciones se aplican en el servidor",
+      "passed": true
+    },
+    {
+      "name": "Rechazo idempotente aun después de reabastecer",
+      "passed": true
+    },
+    {
+      "name": "Un reintento anterior no descuenta del saldo de otra ronda",
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "scenarioA": {
+    "results": [
+      {
+        "status": 201,
+        "body": {
+          "requestId": "test-c401f09f-ee13-449a-b0db-b86de6165b7d",
+          "outcome": "confirmed",
+          "movementId": "91ba516d9f00154ce82874da2c66fb46a62e8845785ba8419d4b6a79873d3266",
+          "productId": "loadtest-scenarios",
+          "type": "OUT",
+          "quantity": 6,
+          "stockBefore": 6,
+          "stockAfter": 0,
+          "occurredAt": "2026-12-13T04:28:33.734Z"
+        },
+        "replay": "false"
+      },
+      {
+        "status": 409,
+        "body": {
+          "requestId": "test-103a5167-c085-41cf-8acd-81744885f45d",
+          "outcome": "rejected",
+          "error": {
+            "code": "INSUFFICIENT_STOCK",
+            "message": "No hay existencias suficientes para esta salida."
+          },
+          "stock": 0,
+          "occurredAt": "2026-12-13T04:28:33.854Z"
+        },
+        "replay": "false"
+      },
+      {
+        "status": 201,
+        "body": {
+          "requestId": "test-34a064b7-913f-43da-904a-57f8f41c64ad",
+          "outcome": "confirmed",
+          "movementId": "873e5a94e85090c412012418e493a375f22026dda74ab3d9c94dce576164acd5",
+          "productId": "loadtest-scenarios",
+          "type": "OUT",
+          "quantity": 4,
+          "stockBefore": 10,
+          "stockAfter": 6,
+          "occurredAt": "2026-12-13T04:28:32.991Z"
+        },
+        "replay": "false"
+      }
+    ],
+    "finalStock": 0
+  },
+  "finishedAt": "2026-12-13T04:28:38.796Z"
+}

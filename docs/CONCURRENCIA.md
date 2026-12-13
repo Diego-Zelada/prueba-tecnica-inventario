@@ -1,6 +1,6 @@
 # Concurrencia idempotencia y recuperación
 
-El mecanismo preparado está en `backend/src/inventory.js`. Usa una transacción del SDK de servidor de Firestore para la lectura del saldo y la escritura conjunta del producto, el movimiento y el resultado de la solicitud. Su funcionamiento real aún debe comprobarse en Cloud Shell y en el proyecto desplegado.
+El mecanismo está en `backend/src/inventory.js`. Usa una transacción del SDK de servidor de Firestore para la lectura del saldo y la escritura conjunta del producto, el movimiento y el resultado de la solicitud. Las ejecuciones se identifican mediante el origen y el commit en los reportes de `evidence`.
 
 ## Secuencia de una operación
 
@@ -39,17 +39,21 @@ Los rechazos por falta de stock también permanecen estables. Si luego se regist
 
 No se promete que una red nunca falle ni que todo termine en un tiempo fijo. Se evita que un fallo o un reintento legítimo genere efectos adicionales. Un error transitorio no se cuenta como rechazo por falta de stock.
 
+Cada llamada transaccional permite cinco intentos del SDK. La contención o el agotamiento de reintentos devuelve HTTP 503 con `Retry-After`; el cliente conserva la clave y el contenido para volver a intentar. Un rechazo por existencias insuficientes conserva HTTP 409. Los errores desconocidos conservan HTTP 500 y no exponen su detalle interno.
+
 La suite de emuladores permite inyectar una falla después de preparar las escrituras pero antes del commit, y otra que cierra la conexión después de confirmar. Estos mecanismos solo se habilitan con ambos emuladores, `NODE_ENV=test`, `ALLOW_TEST_FAULTS=1` y fuera de Cloud Run. En producción, un intento de utilizarlos es rechazado.
 
 ## Escenario D y evidencia
 
 El script `scripts/load-test.mjs` prepara una fixture aislada con cincuenta unidades, lanza cien solicitudes de una unidad sin esperar unas a otras, espera todos los resultados terminales y repite las confirmadas usando sus identificadores originales. Se repite diez veces con restablecimiento previo.
 
-El resultado esperado de cada ronda es cincuenta confirmaciones, cincuenta rechazos `INSUFFICIENT_STOCK`, saldo cero y cincuenta documentos de movimiento únicos. Los cien resultados de operación incluyen también los cincuenta rechazos. La conservación se verifica consultando Firestore, no únicamente contando respuestas HTTP.
+El resultado esperado de cada ronda es cincuenta confirmaciones, cincuenta rechazos `INSUFFICIENT_STOCK`, saldo cero y cincuenta documentos de movimiento únicos. Los cien resultados de operación corresponden a las claves de esa ronda e incluyen también los cincuenta rechazos. Los resultados idempotentes de rondas anteriores permanecen guardados: borrarlos al restablecer el saldo permitiría que una petición tardía anterior se procesara otra vez. La conservación se verifica consultando Firestore, no únicamente contando respuestas HTTP.
 
 El script acepta parámetros para otros saldos, cantidades y números de solicitudes. Para una cantidad uniforme, las confirmaciones esperadas son `min(solicitudes, floor(saldo inicial / cantidad))`. El máximo de conexiones del cliente permite emitir las cien solicitudes concurrentemente. Los reintentos conservan la clave y se registran en la evidencia.
 
-Los JSON de diez rondas no se incluyen como resultados aprobados porque esta carga todavía no se ejecutó. Se generan únicamente al ejecutar el script. Un error deja `passed: false` y detiene el reinicio de la fixture si quedan solicitudes sin resolver.
+Los JSON se generan al ejecutar el script y registran el commit comprobado. Un error deja `passed: false`, incluye los resultados de la ronda fallida y detiene el reinicio de la fixture si quedan solicitudes sin resolver. La evidencia obligatoria de carga se obtiene de `evidence/cloud`, contra el servicio real.
+
+La suite de emuladores comprueba A, B, C, permisos y estabilidad de los reintentos. Se puede añadir la carga D con `--with-load`; el reporte indica si fue solicitada y ejecutada. Los fallos de esos intentos se conservan. El emulador no reproduce todos los bloqueos ni límites de producción, según su [documentación oficial](https://docs.cloud.google.com/firestore/native/docs/emulator#how_the_emulator_differs_from_production).
 
 ## Fuentes técnicas
 

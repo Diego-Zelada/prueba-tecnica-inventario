@@ -2,6 +2,7 @@ import { parseArgs } from "node:util";
 import { pathToFileURL } from "node:url";
 import { mkdir, writeFile } from "node:fs/promises";
 import assert from "node:assert/strict";
+import { digest } from "../backend/src/domain.js";
 import {
   database,
   jsonRequest,
@@ -78,6 +79,7 @@ export async function runLoadTest({
           token,
           body: input,
           key,
+          timeout: process.env.FIRESTORE_EMULATOR_HOST ? 300000 : 90000,
         });
         if ([408, 429, 500, 502, 503, 504].includes(result.status)) {
           if (attempts === 8)
@@ -100,7 +102,12 @@ export async function runLoadTest({
   const file = `${output}/concurrency-${new Date().toISOString().replace(/[:.]/g, "-")}.json`;
   try {
     for (let n = 1; n <= runs; n++) {
-      const productRef = await resetFixture(db, fixtureId, initialStock);
+      const productRef = await resetFixture(db, fixtureId, initialStock, {
+        preserveOperations: true,
+      });
+      console.log(
+        `Iniciando ronda ${n}/${runs}: ${requests} solicitudes concurrentes...`,
+      );
       maxInFlight = 0;
       const body = {
         productId: fixtureId,
@@ -116,16 +123,16 @@ export async function runLoadTest({
       const settled = await Promise.allSettled(
         keys.map((key) => issue(body, key)),
       );
+      report.failedRound = {
+        round: n,
+        results: settled.map((r, i) =>
+          r.status === "fulfilled"
+            ? r.value
+            : { key: keys[i], error: r.reason.message },
+        ),
+      };
       const failures = settled.filter((r) => r.status === "rejected");
       if (failures.length) {
-        report.failedRound = {
-          round: n,
-          results: settled.map((r, i) =>
-            r.status === "fulfilled"
-              ? r.value
-              : { key: keys[i], error: r.reason.message },
-          ),
-        };
         throw new Error(
           `${failures.length} solicitudes quedaron sin resolución; no se reinicia la fixture.`,
         );
@@ -164,14 +171,18 @@ export async function runLoadTest({
         ...d.data(),
         occurredAt: d.data().occurredAt.toDate().toISOString(),
       }));
-      const operations = await db
-        .collection("operations")
-        .where("productId", "==", fixtureId)
-        .get();
+      const operations = await db.getAll(
+        ...keys.map((key) => db.collection("operations").doc(digest(key))),
+      );
+      const operationCount = operations.filter((doc) => doc.exists).length;
       assert.equal(stock, initialStock - expected * quantity);
       assert.equal(stock, beforeReplay);
       assert.equal(snapshot.size, expected);
-      assert.equal(operations.size, requests);
+      assert.equal(operationCount, requests);
+      operations.forEach((doc) => {
+        assert.equal(doc.data().productId, fixtureId);
+        assert.ok(keys.includes(doc.data().requestId));
+      });
       assert.equal(new Set(movements.map((m) => m.requestId)).size, expected);
       assert.equal(
         initialStock - movements.reduce((sum, m) => sum + m.quantity, 0),
@@ -188,7 +199,7 @@ export async function runLoadTest({
         rejected: rejected.length,
         finalStock: stock,
         movementCount: snapshot.size,
-        operationCount: operations.size,
+        operationCount,
         duplicateReplays: duplicates.length,
         duplicateMovements:
           movements.length - new Set(movements.map((m) => m.requestId)).size,
@@ -198,6 +209,7 @@ export async function runLoadTest({
         movements,
       };
       report.runs.push(round);
+      delete report.failedRound;
       await writeFile(file, JSON.stringify(report, null, 2));
       console.log(
         `Ronda ${n}/${runs}: ${confirmed.length} confirmadas | ${rejected.length} rechazadas | stock ${stock} | movimientos ${snapshot.size} | repeticiones sin cambios`,

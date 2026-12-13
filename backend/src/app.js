@@ -2,7 +2,7 @@ import express from "express";
 import helmet from "helmet";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { HttpError, requireAccess } from "./errors.js";
+import { HttpError, requireAccess, isRetryableDatabaseError } from "./errors.js";
 import {
   parse,
   id,
@@ -309,16 +309,7 @@ export function createApp({ db, auth, projectId, testFaultsAllowed = false }) {
       res.end();
       return;
     }
-    const transient = [
-      4,
-      8,
-      10,
-      14,
-      "ABORTED",
-      "UNAVAILABLE",
-      "DEADLINE_EXCEEDED",
-      "RESOURCE_EXHAUSTED",
-    ].includes(error.code);
+    const transient = isRetryableDatabaseError(error);
     const malformed = error.type === "entity.parse.failed";
     const tooLarge = error.type === "entity.too.large";
     const status =

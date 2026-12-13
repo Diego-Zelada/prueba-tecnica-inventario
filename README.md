@@ -6,7 +6,15 @@ Diego Zelada
 
 Aplicación con React + TypeScript, Node.js + Express, Firestore y Firebase Authentication. La publicación utiliza Cloud Run para la API y Firebase Hosting para la interfaz. El desarrollo y las verificaciones de la entrega deben realizarse en Google Cloud Shell Editor, desde el navegador.
 
-**Estado al 12 de diciembre de 2026:** código recuperado, revisado y ajustado. Compilación y 15 pruebas unitarias comprobadas durante la preparación, fuera de Cloud Shell. Proyecto de Google Cloud identificado y Cloud Shell abierto; están pendientes la configuración de Firebase y los servicios, el repositorio publicado, los usuarios de prueba, las URLs y los resultados reales de las diez ejecuciones concurrentes. Este código por sí solo no constituye la entrega terminada.
+## Acceso y código
+
+| Recurso | Dirección |
+| --- | --- |
+| Aplicación | https://project-2e33dadb-b6ae-45b4-884.web.app |
+| API | https://inventario-api-945478947763.us-central1.run.app |
+| Repositorio | https://github.com/Diego-Zelada/prueba-tecnica-inventario |
+
+Cuentas de demostración: `admin@inventario.test` y `operador@inventario.test`. Las contraseñas se entregan de forma privada. El commit de la API se consulta en `/api/health`; los resultados de cada ejecución indican su origen, parámetros y estado de aprobación en `evidence`.
 
 ## Funcionalidades
 
@@ -105,7 +113,7 @@ En Firebase Authentication crea personalmente la cuenta del administrador y conf
 node scripts/bootstrap-admin.mjs --project "$GOOGLE_CLOUD_PROJECT" --email 'CORREO_REAL_DEL_ADMINISTRADOR' --name 'Diego Zelada'
 ```
 
-El administrador registra al operador desde la aplicación. El operador configura su contraseña mediante la recuperación del acceso. Para la evaluación conserva dos cuentas funcionales, una por rol. Entrega sus datos de acceso de forma privada; no incluyas contraseñas en GitHub.
+Para las cuentas de demostración, crea también al operador con contraseña en Firebase Authentication. El administrador registra después su correo y rol desde la aplicación; el alta admite esa cuenta ya existente y conserva su contraseña. Para usuarios con buzón real también está disponible la recuperación del acceso. Entrega las credenciales de evaluación de forma privada; no incluyas contraseñas en GitHub.
 
 ## 5. Desarrollo y pruebas en Cloud Shell
 
@@ -121,13 +129,21 @@ npm run dev:web
 
 Abre la vista previa web del puerto 5173 de Cloud Shell. El frontend envía `/api` al proceso Express del puerto 8080 en la misma máquina remota. Comprueba el catálogo, entradas, salidas, filtros, permisos y reportes antes de publicar.
 
-Para verificar los escenarios A, B y C con fallas controladas y las diez rondas en emuladores, ejecuta en Cloud Shell:
+Para verificar los escenarios A, B y C con fallas controladas, los permisos y los reintentos entre rondas, ejecuta en Cloud Shell:
 
 ```bash
 npm run test:emulators
 ```
 
-Requiere Java compatible con Firebase Emulator y los puertos 8080, 8081 y 9099 disponibles. Genera `evidence/emulator/scenarios.json` y el reporte concurrente rotulado como `emulator`. Estos resultados no sustituyen las pruebas contra Firestore real. Las fallas artificiales solo están disponibles con los dos emuladores, en modo test y fuera de Cloud Run.
+Requiere Java compatible con Firebase Emulator y los puertos 8080, 8081 y 9099 disponibles. Genera `evidence/emulator/scenarios.json`, con el alcance de lo ejecutado. Las diez rondas obligatorias del escenario D se ejecutan contra Cloud Run y Firestore real, según el apartado 7. El emulador utiliza bloqueos distintos y no reproduce todos los comportamientos transaccionales del servicio real; véanse sus [limitaciones documentadas](https://docs.cloud.google.com/firestore/native/docs/emulator#how_the_emulator_differs_from_production).
+
+La carga en emuladores se conserva como comprobación adicional explícita:
+
+```bash
+npx --no-install firebase emulators:exec --only firestore,auth --project demo-inventario 'node scripts/emulator-suite.mjs --with-load'
+```
+
+Las fallas artificiales solo están disponibles con los dos emuladores, en modo test y fuera de Cloud Run.
 
 ## 6. Publicar y volver a desplegar
 
@@ -162,7 +178,7 @@ unset TEST_PASSWORD TEST_ID_TOKEN
 
 El script restablece la existencia a 50 antes de cada ronda. Inicia las 100 solicitudes concurrentemente, con claves distintas y una unidad cada una. Exige exactamente 50 confirmadas, 50 rechazadas por falta de stock, saldo final 0 y 50 movimientos únicos. Repite las solicitudes confirmadas y exige la misma respuesta sin cambios adicionales. Verifica directamente Firestore, no solo las respuestas HTTP.
 
-La limpieza entre rondas se limita al producto ficticio `loadtest-concurrency`, marcado como fixture, y a sus documentos de prueba. No modifica productos normales. No ejecutes dos pruebas sobre la misma fixture a la vez. Los movimientos normales siguen sin poder editarse ni eliminarse mediante la aplicación.
+La preparación de cada ronda restablece el saldo y limpia los movimientos del producto ficticio `loadtest-concurrency`, marcado como fixture. Conserva los resultados idempotentes anteriores para que un reintento tardío no vuelva a descontar sobre el saldo de otra ronda. Los cien resultados comprobados en cada ronda corresponden a sus cien claves nuevas. No ejecutes dos pruebas sobre la misma fixture a la vez. Los movimientos normales siguen sin poder editarse ni eliminarse mediante la aplicación.
 
 El JSON real queda en `evidence/cloud`. Solo muestra `passed: true` cuando todas las aserciones concluyen. Los errores transitorios reintentan la misma clave y no se cuentan como falta de stock. El reporte no guarda contraseñas ni tokens.
 
@@ -186,7 +202,7 @@ Los registros incluyen `traceId`, estado HTTP y eventos `inventory_result` con e
 - [Explicación de concurrencia, duplicados e interrupciones](docs/CONCURRENCIA.md).
 - [Demostración del sistema y entrega](docs/DEMOSTRACION.md).
 
-Para cerrar la entrega registra las URLs reales de Hosting, Cloud Run y GitHub; verifica Firestore y los usuarios de ambos roles; incorpora los diez resultados reales; muestra el sistema y sus registros. Ninguno de esos datos se inventa en esta preparación.
+La entrega se acompaña de las URLs, las cuentas de ambos roles, los JSON reales de las pruebas y la demostración descrita en `docs/DEMOSTRACION.md`. Comprueba el campo `passed` y el commit de cada reporte; una ejecución fallida se conserva como tal.
 
 ## Referencias oficiales
 

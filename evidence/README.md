@@ -4,7 +4,8 @@
 
 Los resultados de escenarios y concurrencia se generan al ejecutar los scripts desde Cloud Shell:
 
-- `emulator`: pruebas con emuladores, identificadas como tales.
+- `emulator/scenarios.json`: escenarios A, B y C, permisos y reintentos. El campo `scope` identifica el alcance y `loadTest` indica si también se solicitó la carga opcional.
+- `emulator/concurrency-*.json`: intentos adicionales de carga en emuladores, incluidos los que terminaron con `passed: false`.
 - `cloud`: diez rondas contra la API publicada y Google Cloud Firestore real.
 
-No se incluyen resultados de nube prefabricados. Para completar la entrega deben obtenerse las diez rondas reales, sus parámetros, el commit desplegado, los saldos, los movimientos únicos y la repetición de claves sin descuentos adicionales.
+Cada reporte concurrente contiene origen, parámetros, commit, saldos, movimientos únicos y repeticiones. Solo se considera aprobado con `passed: true`. Los resultados de emuladores y las simulaciones de desarrollo no sustituyen la evidencia de Firestore real. `private` está excluido de Git y permite conservar registros auxiliares de diagnóstico.
